@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Login</title>
+    <link rel="stylesheet" type="text/css" href="style.css">
+</head>
+<body>
+    <h2>Login</h2>
+    <div class="block-center">
+        <p>Enter fields and click Login</p>
+        <p class="error-head">* required field.</p>
+        <div>
+            Username: <input type="text" id="username"> <span class="error-head">*</span>
+        </div>
+        <div>
+            Password: <input type="password" id="password"> <span class="error-head">*</span>
+        </div>
+        <br>
+        <button onclick="login()">Login</button>
+        <br><br>
+        <a href="todo-adduser.html">Click to add new user</a>
+    </div>
+
+    <script>
+        function login() {
+            var username = document.getElementById("username").value;
+            var password = document.getElementById("password").value;
+
+            var xhttp = new XMLHttpRequest();
+            xhttp.onreadystatechange = function() {
+                if (this.readyState == 4 && this.status == 200) {
+                    var token = JSON.parse(this.responseText).token;
+                    localStorage.setItem("token", token);
+                    window.location.assign("todo-list.html");
+                }
+            };
+            xhttp.open("POST", "/todoapi/users/login", true);
+            xhttp.withCredentials = true;
+            xhttp.setRequestHeader("Authorization", "Basic " + btoa(username + ":" + password));
+            xhttp.send();
+        }
+    </script>
+</body>
+</html>

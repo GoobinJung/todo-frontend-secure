@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Todo List Update</title>
+    <link rel="stylesheet" type="text/css" href="style.css" />
+  </head>
+  <body>
+    <script>
+      var token = localStorage.getItem("token");
+      var authheader = (token != "" && token != null) ? "Bearer " + token : "";
+      var listId = urlParam("listID");
+
+      function urlParam(name) {
+        var results = new RegExp("[\\?&]" + name + "=([^&#]*)").exec(
+          window.location.href
+        );
+        if (results == null) {
+          return null;
+        } else {
+          return results[1] || 0;
+        }
+      }
+
+      window.onload = function() {
+        var listNameFromUrl = urlParam("listName");
+        if (listNameFromUrl != null) {
+          document.getElementById("listName").value = decodeURIComponent(listNameFromUrl);
+        }
+        createItemTable();
+      };
+
+      function updateList() {
+        var listName = document.getElementById("listName").value;
+        var data = JSON.stringify({ name: listName });
+        var xhttp = new XMLHttpRequest();
+        xhttp.onreadystatechange = function() {
+          if (this.readyState === 4 && this.status === 200) {
+            document.getElementById("page-message").innerHTML = "List Updated Successfully";
+          }
+        };
+        xhttp.open("PUT", "/todoapi/lists/" + listId, true);
+        xhttp.withCredentials = true;
+        xhttp.setRequestHeader("Content-type", "application/json");
+        xhttp.setRequestHeader("Authorization", authheader);
+        xhttp.send(data);
+      }
+
+      function deleteList() {
+        var xhttp = new XMLHttpRequest();
+        xhttp.onreadystatechange = function() {
+          if (this.readyState === 4 && this.status === 200) {
+            window.location.assign("todo-list.html");
+          }
+        };
+        xhttp.open("DELETE", "/todoapi/lists/" + listId, true);
+        xhttp.withCredentials = true;
+        xhttp.setRequestHeader("Authorization", authheader);
+        xhttp.send();
+      }
+
+      function createItemTable() {
+        var xhttp = new XMLHttpRequest();
+        xhttp.onreadystatechange = function() {
+          if (this.readyState === 4 && this.status === 200) {
+            var myObj = JSON.parse(this.responseText);
+            var myItems = myObj.items || [];
+
+            var tableHTML = 
+              '<tr>' +
+                '<th>Complete</th>' +
+                '<th>Name</th>' +
+                '<th>Description</th>' +
+                '<th>State</th>' +
+                '<th>Action</th>' +
+              '</tr>';
+
+            for (var i = 0; i < myItems.length; i++) {
+              var item = myItems[i];
+              var isChecked = (item.state === 'complete') ? "checked" : "";
+              
+              tableHTML += 
+                '<tr>' +
+                  '<td><input type="checkbox" class="item-checkbox" ' + isChecked + ' onchange="toggleItem(' + item.id + ', this)"></td>' +
+                  '<td><input type="text" id="name-' + item.id + '" value="' + item.name + '"></td>' +
+                  '<td><input type="text" id="desc-' + item.id + '" value="' + (item.description || "") + '"></td>' +
+                  '<td><input type="text" id="state-' + item.id + '" class="state-input" value="' + item.state + '"></td>' +
+                  '<td>' +
+                    '<button onclick="updateItem(' + item.id + ')">Save</button>' +
+                    '<button onclick="deleteItem(' + item.id + ')">Delete</button>' +
+                  '</td>' +
+                '</tr>';
+            }
+
+            tableHTML += 
+              '<tr>' +
+                '<td></td>' +
+                '<td><input type="text" id="newName" placeholder="New Item Name"></td>' +
+                '<td><input type="text" id="newDesc" placeholder="Description"></td>' +
+                '<td><input type="text" id="newState" class="state-input" value="in-progress"></td>' +
+                '<td><button onclick="addItem()">Add</button></td>' +
+              '</tr>';
+
+            document.getElementById("item-list-table").innerHTML = tableHTML;
+          }
+        };
+        xhttp.open("GET", "/todoapi/lists/" + listId + "/items", true);
+        xhttp.withCredentials = true;
+        xhttp.setRequestHeader("Authorization", authheader);
+        xhttp.send();
+      }
+
+      function addItem() {
+        var newName = document.getElementById("newName").value;
+        var newDesc = document.getElementById("newDesc").value;
+        var newState = document.getElementById("newState").value;
+
+        if (newName === "") {
+            alert("Item name is required!");
+            return;
+        }
+
+        var data = JSON.stringify({
+          name: newName,
+          description: newDesc,
+          state: newState
+        });
+
+        var xhttp = new XMLHttpRequest();
+        xhttp.onreadystatechange = function() {
+          if (this.readyState === 4 && this.status === 201) {
+            createItemTable();
+          }
+        };
+        xhttp.open("POST", "/todoapi/lists/" + listId + "/items", true);
+        xhttp.withCredentials = true;
+        xhttp.setRequestHeader("Content-type", "application/json");
+        xhttp.setRequestHeader("Authorization", authheader);
+        xhttp.send(data);
+      }
+
+      function updateItem(itemId) {
+        var name = document.getElementById("name-" + itemId).value;
+        var desc = document.getElementById("desc-" + itemId).value;
+        var state = document.getElementById("state-" + itemId).value;
+
+        var data = JSON.stringify({
+          name: name,
+          description: desc,
+          state: state
+        });
+
+        var xhttp = new XMLHttpRequest();
+        xhttp.onreadystatechange = function() {
+          if (this.readyState === 4 && this.status === 200) {
+            document.getElementById("page-message").innerHTML = "Item Updated";
+            createItemTable();
+          }
+        };
+        xhttp.open("PUT", "/todoapi/lists/" + listId + "/items/" + itemId, true);
+        xhttp.withCredentials = true;
+        xhttp.setRequestHeader("Content-type", "application/json");
+        xhttp.setRequestHeader("Authorization", authheader);
+        xhttp.send(data);
+      }
+
+      function deleteItem(itemId) {
+        var xhttp = new XMLHttpRequest();
+        xhttp.onreadystatechange = function() {
+          if (this.readyState === 4 && this.status === 200) {
+            document.getElementById("page-message").innerHTML = "Item Deleted";
+            createItemTable();
+          }
+        };
+        xhttp.open("DELETE", "/todoapi/lists/" + listId + "/items/" + itemId, true);
+        xhttp.withCredentials = true;
+        xhttp.setRequestHeader("Authorization", authheader);
+        xhttp.send();
+      }
+
+      function toggleItem(itemId, cb) {
+        var stateInput = document.getElementById("state-" + itemId);
+        stateInput.value = cb.checked ? "complete" : "in-progress";
+        updateItem(itemId);
+      }
+    </script>
+
+    <h2>Todo List Update</h2>
+    <div class="block-center">
+      <p class="error-head">* required field.</p>
+      <p id="page-message">Enter fields and click Save</p>
+
+      <div class="update-header-area">
+        Name: <input type="text" id="listName" />
+        <button onclick="updateList()">Update</button>
+        <button onclick="deleteList()">Delete</button>
+        <button onclick="window.location.assign('todo-list.html')">Lists</button>
+      </div>
+
+      <table class="center" id="item-list-table"></table>
+    </div>
+  </body>
+</html>

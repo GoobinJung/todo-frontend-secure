@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>User Add</title>
+    <link rel="stylesheet" type="text/css" href="style.css">
+</head>
+<body>
+    <h2>User Add</h2>
+    <div class="block-center">
+        <p id="page-message">Enter fields and click Save</p>
+        <p class="error-head" id="page-error-message">* required field.</p>
+        <div>
+            First Name: <input type="text" id="fname"> <span class="error-head">*</span>
+        </div>
+        <div>
+            Last Name: <input type="text" id="lname"> <span class="error-head">*</span>
+        </div>
+        <div>
+            Username: <input type="text" id="username"> <span class="error-head">*</span>
+        </div>
+        <div>
+            Password: <input type="password" id="password"> <span class="error-head">*</span>
+        </div>
+        <br>
+        <button onclick="addUser()">Save</button>
+        <button onclick="window.location.assign('todo-login.html')">Cancel</button>
+    </div>
+
+    <script>
+        function addUser() {
+            var firstName = document.getElementById("fname").value;
+            var lastName = document.getElementById("lname").value;
+            var username = document.getElementById("username").value;
+            var password = document.getElementById("password").value;
+
+            if (!firstName || !lastName || !username || !password) {
+                document.getElementById("page-message").innerHTML = "Fix errors and click Save";
+                document.getElementById("page-error-message").innerHTML = "All fields are required.";
+                return;
+            }
+
+            var userData = JSON.stringify({
+                firstName: firstName,
+                lastName: lastName,
+                username: username,
+                password: password
+            });
+
+            var xhttp = new XMLHttpRequest();
+            xhttp.onreadystatechange = function() {
+                if (this.readyState == 4) {
+                    if (this.status == 200 || this.status == 201) {
+                       
+                        document.getElementById("page-message").innerHTML = "User Added Successfully!";
+                        document.getElementById("page-error-message").innerHTML = "";
+                        
+                        window.location.assign("todo-login.html");
+                    }
+                }
+            };
+            xhttp.open("POST", "/todoapi/users/", true);
+            xhttp.setRequestHeader("Content-type", "application/json");
+            xhttp.send(userData);
+        }
+    </script>
+</body>
+</html>

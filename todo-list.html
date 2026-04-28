@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Todo List</title>
+    <link rel="stylesheet" type="text/css" href="style.css" />
+  </head>
+  <body>
+    <h2>Todo List</h2>
+    <div class="block-center">
+      <p id="userInfo"></p>
+      <br />
+      <button onclick="addTodoList()">Add</button>
+      <div id="todo-table">
+        <table class="center" id="todo-list-table"></table>
+      </div>
+    </div>
+
+    <script>
+      var token = localStorage.getItem("token");
+      var authheader = (token != "" && token != null) ? "Bearer " + token : "";
+
+      getCurrentUser();
+      createTable();
+
+      function addTodoList() {
+        window.location.assign("todo-add.html");
+      }
+
+      function getCurrentUser() {
+        var xhttp = new XMLHttpRequest();
+        xhttp.onreadystatechange = function () {
+          if (this.readyState === 4 && this.status === 200) {
+            var response = JSON.parse(this.responseText);
+            var userData = response.user || {};
+            var fName = userData.firstName || userData.firstname || "";
+            var lName = userData.lastName || userData.lastname || "";
+            var dispName = fName ? (fName + " " + lName) : (userData.username || "User");
+
+            var elem = document.getElementById("userInfo");
+            if (elem) {
+              elem.innerHTML = "Hi, " + dispName + " (<a href='javascript:logout()'>Logout</a>)";
+            }
+          }
+        };
+        xhttp.open("GET", "/todoapi/users/", true);
+        xhttp.withCredentials = true;
+        xhttp.setRequestHeader("Authorization", authheader);
+        xhttp.send();
+      }
+
+      function createTable() {
+        var xhttp = new XMLHttpRequest();
+        xhttp.onreadystatechange = function () {
+          if (this.readyState === 4 && this.status === 200) {
+            var response = JSON.parse(this.responseText);
+            var myLists = response.lists || [];
+            var tableHTML = "<tr><th>ToDo Lists</th><th>Actions</th></tr>";
+
+            for (var i = 0; i < myLists.length; i++) {
+              var theList = myLists[i];
+              tableHTML += "<tr><td>" +
+                '<a href="todo-update.html?listID=' + theList.id +
+                "&listName=" + encodeURIComponent(theList.name) + '">' +
+                theList.name + "</a>" +
+                "</td><td>" +
+                '<button onclick="deleteList(' + theList.id + ')">Delete</button>' +
+                "</td></tr>";
+            }
+            var elem = document.getElementById("todo-list-table");
+            if (elem) {
+              elem.innerHTML = tableHTML;
+            }
+          }
+        };
+        xhttp.open("GET", "/todoapi/lists", true);
+        xhttp.withCredentials = true;
+        xhttp.setRequestHeader("Authorization", authheader);
+        xhttp.send();
+      }
+
+      function deleteList(id) {
+        var xmlhttp = new XMLHttpRequest();
+        xmlhttp.onreadystatechange = function () {
+          if (xmlhttp.readyState === 4 && xmlhttp.status === 200) {
+            createTable();
+          }
+        };
+        xmlhttp.open("DELETE", "/todoapi/lists/" + id, true);
+        xmlhttp.withCredentials = true;
+        xmlhttp.setRequestHeader("Authorization", authheader);
+        xmlhttp.send();
+      }
+
+      function logout() {
+        var xhttp = new XMLHttpRequest();
+        xhttp.onreadystatechange = function () {
+          if (this.readyState == 4 && this.status == 200) {
+            localStorage.removeItem("token");
+            window.location.assign("todo-login.html");
+          }
+        };
+        xhttp.open("POST", "/todoapi/users/logout", true);
+        xhttp.withCredentials = true;
+        xhttp.setRequestHeader("Authorization", authheader);
+        xhttp.send();
+      }
+    </script>
+  </body>
+</html>

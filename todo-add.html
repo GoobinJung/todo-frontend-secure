@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Todo Add</title>
+    <link rel="stylesheet" type="text/css" href="style.css" />
+  </head>
+  <body>
+    <h2>ToDo List Add</h2>
+    <p id="debug"></p>
+    <div class="block-center">
+      <p><span id="page-message">Enter list name and click Save</span></p>
+      <p><span id="page-error-message">* required field.</span></p>
+      <form id="listForm" onsubmit="submitForm(event)">
+        List Name: <input type="text" id="listName" />
+        <span id="listNameErr" class="error">* </span>
+        <br /><br />
+        <input type="submit" name="submit" value="Save" />
+      </form>
+      <form action="todo-list.html" method="get">
+        <button type="submit">Cancel</button>
+      </form>
+    </div>
+
+    <script>
+      function submitForm(e) {
+        e.preventDefault();
+        var listName = document.getElementById("listName").value;
+        var listDataString = JSON.stringify({ name: listName });
+        var token = localStorage.getItem("token");
+        var xmlhttp = new XMLHttpRequest();
+
+        xmlhttp.onreadystatechange = function () {
+          if (this.readyState === 4) {
+            if (this.status === 201) {
+              window.location.assign("todo-list.html");
+            } else if (this.status === 400) {
+              var response = JSON.parse(this.responseText);
+              document.getElementById("page-message").innerHTML = "Fix errors and click Save";
+              document.getElementById("page-error-message").innerHTML = response.message;
+            } else {
+              document.getElementById("page-message").innerHTML = "Error:" + this.status;
+            }
+          }
+        };
+
+        xmlhttp.open("POST", "/todoapi/lists/", true);
+        xmlhttp.withCredentials = true;
+        xmlhttp.setRequestHeader("Content-type", "application/json");
+        xmlhttp.setRequestHeader("Authorization", "Bearer " + token);
+        xmlhttp.send(listDataString);
+      }
+    </script>
+  </body>
+</html>
